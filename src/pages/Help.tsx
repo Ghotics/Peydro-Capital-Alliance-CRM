@@ -68,7 +68,22 @@ export default function Help({ me }: { me: TeamMember }) {
       </div>
 
       <div className="card stack">
-        <h2>6. Contraseña y acceso</h2>
+        <h2>6. Métricas</h2>
+        <p>
+          En <a href={href.metrics}>Métricas</a> están todos los números con gráficos: leads y ventas en el tiempo, embudo,
+          etapas, origen (formulario, departamento, fuente, campañas, edificios), equipo y tiempos de respuesta.
+        </p>
+        <ul>
+          <li>Arriba eliges el <strong>periodo</strong> y, si quieres, un formulario, un departamento
+            {me.role === 'owner' ? ' o una persona' : ''}. Todo lo de debajo cambia a la vez.</li>
+          <li>Las flechas ▲▼ comparan con el periodo anterior de la misma duración (verde = buena noticia).</li>
+          <li>Pasa el ratón por un gráfico para ver el número exacto, o marca <strong>Ver como tablas</strong>.</li>
+          <li>{me.role === 'owner' ? 'Ves toda la empresa.' : 'Solo ves tus departamentos y los leads asignados a ti.'}</li>
+        </ul>
+      </div>
+
+      <div className="card stack">
+        <h2>7. Contraseña y acceso</h2>
         <p>
           Solo puedes ver los leads de tus departamentos y los que te asignan. Si olvidas la contraseña, usa
           "¿Has olvidado la contraseña?" en la pantalla de entrada, o pide a la dirección una contraseña temporal nueva.

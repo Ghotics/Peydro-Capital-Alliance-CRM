@@ -13,6 +13,7 @@ import CampaignNew from './pages/CampaignNew';
 import Pipeline from './pages/Pipeline';
 import LeadNew from './pages/LeadNew';
 import Analytics from './pages/Analytics';
+import Metrics from './pages/Metrics';
 import Team from './pages/Team';
 import Help from './pages/Help';
 
@@ -155,6 +156,7 @@ export default function Workspace({ userId, email }: Props) {
         {route.name === 'pipeline' && <Pipeline me={me} team={team} />}
         {route.name === 'lead-new' && <LeadNew me={me} team={team} />}
         {route.name === 'analytics' && <Analytics me={me} />}
+        {route.name === 'metrics' && <Metrics me={me} team={team} />}
         {route.name === 'team' && <Team me={me} team={team} onChanged={() => setTeamVersion((v) => v + 1)} />}
         {route.name === 'help' && <Help me={me} />}
       </main>

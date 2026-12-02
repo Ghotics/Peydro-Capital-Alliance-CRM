@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { label: 'Pipeline', href: href.pipeline, routes: ['pipeline'] },
   { label: 'Leads', href: href.leads, routes: ['leads', 'lead', 'lead-new'], counter: true },
   { label: 'Analítica', href: href.analytics, routes: ['analytics'] },
+  { label: 'Métricas', href: href.metrics, routes: ['metrics'] },
   { label: 'Equipo', href: href.team, routes: ['team'], ownersOnly: true },
   { label: 'Ayuda', href: href.help, routes: ['help'] },
 ];

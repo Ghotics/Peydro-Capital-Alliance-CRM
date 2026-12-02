@@ -48,6 +48,13 @@ npm run dev          # opens on http://localhost:5174
   (who changed what, when; "Automático" = website, auto-assignment or Cal.com).
 - **Analítica:** leads per week, per department (with time to first response), and per campaign
   (scans → leads → won). Specialists see their own departments only.
+- **Métricas:** a big dashboard with charts (`src/pages/Metrics.tsx`; numbers in `src/lib/metrics.ts`, chart pieces in
+  `src/lib/charts.tsx`, no chart library). One row of filters (period, form, department, person) drives everything:
+  number tiles with "vs previous period", leads and sales over time, funnel, stages, loss reasons, origin (form,
+  department, source, campaigns scans → leads → won, buildings, partners), team (follow-up gauges, workload, results
+  per person), response times, arrival heatmap, open-lead age, and a stages cross table. "Ver como tablas" swaps
+  every chart for its table. It reads the same rows the access rules already allow, so specialists see only theirs,
+  and it changes nothing in the database.
 - **Equipo** (owners): add people (temporary password or email invitation), change role / departments / active,
   give a new temporary password; partners and buildings.
 - **Ayuda:** a short guide for the team (`src/pages/Help.tsx`).
