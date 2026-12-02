@@ -9,6 +9,7 @@
      #/leads/new              -> new lead (typed in by hand)
      #/lead/<id>              -> one lead
      #/analytics              -> numbers
+     #/metrics                -> big dashboard with charts
      #/team                   -> team, partners and buildings (owners)
      #/help                   -> how to use the CRM
    Using "#" means the hosting needs no special setup: every address loads index.html. */
@@ -24,6 +25,7 @@ export type Route =
   | { name: 'lead-new' }
   | { name: 'lead'; id: string }
   | { name: 'analytics' }
+  | { name: 'metrics' }
   | { name: 'team' }
   | { name: 'help' };
 
@@ -43,6 +45,7 @@ function parse(hash: string): Route {
   if (m) return { name: 'campaigns', form: m[1] as FormKind };
   if (/^#\/pipeline\/?$/.test(hash)) return { name: 'pipeline' };
   if (/^#\/analytics\/?$/.test(hash)) return { name: 'analytics' };
+  if (/^#\/metrics\/?$/.test(hash)) return { name: 'metrics' };
   if (/^#\/team\/?$/.test(hash)) return { name: 'team' };
   if (/^#\/help\/?$/.test(hash)) return { name: 'help' };
   return { name: 'campaigns' };
@@ -74,6 +77,7 @@ export const href = {
   leadNew: '#/leads/new',
   lead: (id: string) => `#/lead/${id}`,
   analytics: '#/analytics',
+  metrics: '#/metrics',
   team: '#/team',
   help: '#/help',
 };
