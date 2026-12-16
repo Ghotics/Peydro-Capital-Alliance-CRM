@@ -17,7 +17,7 @@ Only owners and specialists can log in. Anyone else who opens the address only s
 Leads from the website forms don't go through the CRM: the website saves them with a server function.
 
 A specialist's departments are the `areas` column of `team_members`
-(`giza`, `planificacion-financiera`, `tecnologia`, `telecomunicaciones`, `marketing`, `consulta`, `quick`).
+(`giza`, `planificacion-financiera`, `tecnologia`, `telecomunicaciones`, `marketing`, `consulta`, `quick`, `contact`, `meeting`).
 
 ## Run it on your computer
 
@@ -68,6 +68,7 @@ npm run dev          # opens on http://localhost:5174
 | `telecomunicaciones` | Suministros |
 | `marketing` | Marketing |
 | `consulta`, `quick` | nobody: "Sin asignar", handled by WhatsApp (see `WHATSAPP_*` below) |
+| `contact`, `meeting` (Contacto and Solicitar reunión on the website) | nobody yet: "Sin asignar", only owners see them. Give them to someone in **Equipo** |
 
 **Automatic assignment:** a new lead goes to the active person whose departments include the lead's department
 (Business Office → the area picked in the form; Giza → `giza`; quick form → `quick`). Several people in one
@@ -81,8 +82,9 @@ Everything below is optional: while a key is missing, that feature simply stays 
 
 | Secret | What for | Example |
 | --- | --- | --- |
-| `ALLOWED_ORIGINS` | Website + CRM addresses allowed to call the functions (comma-separated). Optional: without it, the three addresses in the example are used | `https://www.peydrocapitalalliance.com,https://peydrocapitalalliance.com,https://crm.peydrocapitalalliance.com` |
-| `CRM_URL` | CRM address used in email links | `https://crm.peydrocapitalalliance.com/` |
+| `WEBSITE_URL` | The website's address: only it may send forms (with and without `www`). Optional: the example is the default | `https://www.peydrocapitalalliance.com` |
+| `CRM_URL` | The CRM's address: links in emails, Telegram and WhatsApp, invitations, permission to use the server. Optional: the example is the default | `https://crm.peydrocapitalalliance.com/` |
+| `ALLOWED_ORIGINS` | Extra addresses that may send forms too, comma-separated: a temporary one while testing a new host, or the old one during a move. It only adds | empty |
 | `RESEND_API_KEY` | Turns emails on (resend.com → API Keys) | `re_…` |
 | `EMAIL_FROM` | Sender, on a domain verified in Resend | `PCA <avisos@peydrocapitalalliance.com>` |
 | `EMAIL_REPLY_TO` | Where visitors' replies go (optional) | `info@peydrocapitalalliance.com` |
@@ -95,13 +97,13 @@ Everything below is optional: while a key is missing, that feature simply stays 
 | `WHATSAPP_TEMPLATE_LANG` / `WHATSAPP_DEPARTMENTS` | Template language (default `es`) / which departments alert (default `consulta,quick`) | `es` / `consulta,quick` |
 | `TELEGRAM_BOT_TOKEN` | Turns on the team's Telegram group alert (token from @BotFather). Full setup: [docs/telegram-setup.md](docs/telegram-setup.md) | `123456789:AAH…` |
 | `TELEGRAM_CHAT_ID` | The group's ID (negative number, minus sign included) | `-1001234567890` |
-| `TELEGRAM_FORMS` | Which forms post to the group (default `business_office`) | `business_office,giza,quick` |
+| `TELEGRAM_FORMS` | Which forms post to the group: `all` (default) or a list | `all` |
 | `TURNSTILE_SECRET_KEY` | Cloudflare → Turnstile → the widget's **secret** key. Add it only **after** the site key is live on the website; from then on forms without a valid check are refused | empty = check off |
 | `CAL_WEBHOOK_SECRET` | Same secret as in Cal.com → Settings → Developer → Webhooks | any long random text |
 
 Who gets what once emails are on, for every new lead from the website: the specialist in charge ("assigned to you");
 **every active owner** (+ `NOTIFY_EXTRA_EMAILS`), saying who it went to or that nobody has it; the visitor (confirmation,
-in the page's language). Once Telegram is on, the team's group also gets a short alert for every Business Office lead
+in the page's language). Once Telegram is on, the team's group also gets a short alert for every lead
 (`TELEGRAM_FORMS`). Reassigning a lead in the CRM emails the new person in charge.
 **After turning visitor emails on**, set `confirmationEmails = true` in the website repo (`src/data/forms.ts`).
 
@@ -120,16 +122,16 @@ in the page's language). Once Telegram is on, the team's group also gets a short
    `https://vocranrdldtamdcoulzi.supabase.co/functions/v1/cal-webhook`, events *Booking created / rescheduled / cancelled*,
    secret = `CAL_WEBHOOK_SECRET`. Bookings then set the lead's meeting date and stage by themselves.
 
-### GitHub → this repo → Settings → Secrets and variables → Actions → Variables
+### Addresses the CRM is built with
 
-| Variable | When | Value |
-| --- | --- | --- |
-| `VITE_WEBSITE_URL` | only to override | default is `https://www.peydrocapitalalliance.com` |
-| `BASE_PATH` | only to override | detected from the Pages settings |
+`.env.production` in this repo: the Supabase project and the website that campaign links and QR codes open. They are public
+values and the only place to change them; no GitHub variables are needed.
 
-**Addresses (since 2026-11-17):** website `https://www.peydrocapitalalliance.com`, CRM `https://crm.peydrocapitalalliance.com`.
-DNS at Hostinger: `A @` → GitHub's 4 addresses, `CNAME www` and `CNAME crm` → `ghotics.github.io`, plus the Zoho email records.
-The deploy reads the address from the Pages settings, so `BASE_PATH` is only needed to force something unusual.
+**Now:** website `https://www.peydrocapitalalliance.com`, CRM `https://crm.peydrocapitalalliance.com`.
+DNS at Hostinger: `A @` → GitHub's 4 addresses, `CNAME www` and `CNAME crm` → `<GitHub account>.github.io`, plus the Zoho email records.
+
+**Moving to another GitHub account, host or domain:** follow `docs/migration.md` in the website repo. It covers both, and its
+"Check the forms flow" action tells you if something was missed.
 
 ## Database
 
@@ -141,6 +143,8 @@ Changes live in `supabase/migrations/`. Each file is applied once, in order.
 - `20261116190000_auto_assign_leads.sql` — automatic assignment (see above). Applied.
 - `20261117090000_history_analytics_team.sql` — lead history, analytics numbers, "always one active owner",
   unique building names per partner. Applied after review.
+- `20261216120000_contact_and_meeting_forms.sql` — the website's Contacto and Solicitar reunión forms: company, reason,
+  optional phone. **Not applied yet**: apply it before deploying the functions and the CRM that use it.
 
 `supabase/demo/remove_demo_data.sql` removes all fake / test data before launch.
 

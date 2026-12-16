@@ -5,16 +5,18 @@
            (an owner who is also the one in charge gets only the "assigned to you" email);
          · no one in charge (Consulta general, quick form) -> also WhatsApp;
          · the team's Telegram group -> a short alert for every lead from the forms in TELEGRAM_FORMS
-           (default: Business Office);
+           (default: every form);
          · the visitor -> confirmation email (unless SEND_VISITOR_CONFIRMATION=false).
      - Lead reassigned in the CRM -> email to the new person in charge only.
    Every channel is skipped while its keys are missing. Nothing here can make saving a lead fail. */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { sendEmail, type SendResult } from './email.ts';
 import { crmUrl, env, envList } from './env.ts';
-import { departmentName, formName, languageOfPage } from './labels.ts';
-import { sendTelegram, telegramForms } from './telegram.ts';
-import { assignedMail, ownerMail, telegramMessage, visitorMail, whatsappValues, type LeadSummary } from './templates.ts';
+import { departmentName, formName, languageOfPage, topicName } from './labels.ts';
+import { sendTelegram, telegramWants } from './telegram.ts';
+import {
+  assignedMail, inquiryMail, ownerMail, telegramMessage, visitorMail, whatsappValues, type LeadSummary,
+} from './templates.ts';
 import { sendWhatsApp } from './whatsapp.ts';
 
 interface Options {
@@ -43,7 +45,7 @@ export async function notifyLead(db: SupabaseClient, leadId: string, options: Op
 
   const { data: lead, error } = await db
     .from('leads')
-    .select('id, form, first_name, last_name, email, phone, message, department, page, owner_id, campaign:campaigns(name)')
+    .select('*, campaign:campaigns(name)')
     .eq('id', leadId)
     .maybeSingle();
   if (error || !lead) {
@@ -57,6 +59,8 @@ export async function notifyLead(db: SupabaseClient, leadId: string, options: Op
     email: lead.email,
     phone: lead.phone,
     message: lead.message,
+    company: lead.company ?? null,
+    topicLabel: topicName(lead.topic ?? null),
     departmentLabel: departmentName(lead.department),
     campaignName: (lead.campaign as { name?: string } | null)?.name ?? null,
   };
@@ -88,7 +92,7 @@ export async function notifyLead(db: SupabaseClient, leadId: string, options: Op
     }
 
     /* The team's Telegram group: every new lead from the chosen forms, assigned or not. */
-    if (telegramForms().includes(lead.form ?? '')) {
+    if (telegramWants(lead.form ?? '')) {
       result.telegram = await sendTelegram(telegramMessage(summary, formName(lead.form), assigneeName, link));
     }
   }
@@ -97,7 +101,9 @@ export async function notifyLead(db: SupabaseClient, leadId: string, options: Op
     const lang = languageOfPage(lead.page);
     result.visitor = await sendEmail(
       [lead.email],
-      visitorMail(lead.first_name, departmentName(lead.department, lang), lang),
+      lead.form === 'contact' || lead.form === 'meeting'
+        ? inquiryMail(lead.first_name, lead.form, lang)
+        : visitorMail(lead.first_name, departmentName(lead.department, lang), lang),
     );
   }
 

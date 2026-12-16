@@ -10,13 +10,16 @@ export type Stage =
   | 'not_ready'
   | 'lost';
 
-export type FormKind = 'giza' | 'business_office' | 'quick';
+/** Forms a campaign (QR code / link) can open. */
+export type CampaignForm = 'giza' | 'business_office' | 'quick';
+/** Every form a lead can come from: also the website's two institutional forms. */
+export type FormKind = CampaignForm | 'contact' | 'meeting';
 
 export interface TeamMember {
   id: string;
   name: string;
   role: 'owner' | 'specialist';
-  /** Departments this person works in: giza, quick, tecnologia, marketing, … */
+  /** Departments this person works in: giza, quick, contact, tecnologia, marketing, … */
   areas: string[];
   active: boolean;
   cal_link: string | null;
@@ -32,9 +35,13 @@ export interface LeadRow {
   /** Filled in by the database: area for Business Office leads, otherwise the form. */
   department: string | null;
   first_name: string;
-  last_name: string;
+  /** Can be empty (like the phone) only in the contact and meeting forms. */
+  last_name: string | null;
   email: string;
-  phone: string;
+  phone: string | null;
+  /** Contact and meeting forms: company and reason. */
+  company: string | null;
+  topic: string | null;
   owner_id: string | null;
   campaign: { code: string; name: string } | null;
 }
@@ -51,7 +58,7 @@ export interface Lead extends Omit<LeadRow, 'campaign'> {
   meeting_at: string | null;
   lost_reason: string | null;
   deal_value_eur: number | null;
-  campaign: { code: string; name: string; form: FormKind } | null;
+  campaign: { code: string; name: string; form: CampaignForm } | null;
   building: { name: string; partner: { name: string } | null } | null;
 }
 
@@ -64,7 +71,7 @@ export interface Building {
 export interface Campaign {
   id: string;
   code: string;
-  form: FormKind;
+  form: CampaignForm;
   name: string;
   active: boolean;
   created_at: string;

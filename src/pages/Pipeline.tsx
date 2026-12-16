@@ -3,7 +3,7 @@
    Drag a card to another column to change its stage (on a phone, open the lead and change it there). */
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { OPEN_STAGES, STAGES, departmentLabel, errorMessage, formatDate, formatDayMonth } from '../lib/labels';
+import { OPEN_STAGES, STAGES, departmentLabel, errorMessage, formatDate, formatDayMonth, fullName } from '../lib/labels';
 import { href } from '../lib/router';
 import type { LeadRow, Stage, TeamMember } from '../lib/types';
 
@@ -34,7 +34,7 @@ export default function Pipeline({ me, team }: Props) {
     supabase
       .from('leads')
       .select(
-        'id, created_at, updated_at, stage, form, area, department, first_name, last_name, email, phone, owner_id, campaign:campaigns(code, name)',
+        'id, created_at, updated_at, stage, form, area, department, first_name, last_name, email, phone, company, topic, owner_id, campaign:campaigns(code, name)',
       )
       .order('created_at', { ascending: false })
       .limit(1000)
@@ -122,7 +122,7 @@ export default function Pipeline({ me, team }: Props) {
         </div>
         <div className="board-cards">
           {cards.map((l) => {
-            const name = `${l.first_name} ${l.last_name}`;
+            const name = fullName(l);
             const dep = departmentLabel(l.department);
             const who = l.owner_id ? teamName.get(l.owner_id) ?? '—' : 'Sin asignar';
             return (

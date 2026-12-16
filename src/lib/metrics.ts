@@ -2,7 +2,7 @@
    The data comes from Supabase already filtered by the access rules (owners: everything; specialists: their
    departments + their leads), so these functions never decide who sees what. They only count.
    Dates are counted in Madrid time. */
-import { OPEN_STAGES, STAGES, departmentLabel, FORM_SHORT, stageLabel, INTERESTS } from './labels';
+import { ALL_FORMS, OPEN_STAGES, STAGES, departmentLabel, FORM_SHORT, stageLabel, INTERESTS } from './labels';
 import type { FormKind, Stage, TeamMember } from './types';
 
 /* ------------------------------------------------------------------ data in */
@@ -118,9 +118,10 @@ export const STAGE_COLOR: Record<Stage, string> = {
   lost: SERIES[7],
 };
 
-const DEPARTMENT_ORDER = ['giza', 'planificacion-financiera', 'tecnologia', 'telecomunicaciones', 'marketing', 'consulta', 'quick'];
+const DEPARTMENT_ORDER = ['giza', 'planificacion-financiera', 'tecnologia', 'telecomunicaciones', 'marketing', 'consulta', 'quick', 'contact', 'meeting'];
 
 export function departmentColor(dep: string | null): string {
+  if (dep === 'meeting') return GOLD; // there are 8 series colours and this is the 9th department
   const i = DEPARTMENT_ORDER.indexOf(dep ?? '');
   return i >= 0 ? SERIES[i] : NEUTRAL;
 }
@@ -129,6 +130,8 @@ export const FORM_COLOR: Record<FormKind, string> = {
   giza: SERIES[0],
   business_office: SERIES[1],
   quick: SERIES[6],
+  contact: SERIES[7],
+  meeting: GOLD,
 };
 
 /* ------------------------------------------------------------------ dates (Madrid) */
@@ -540,7 +543,7 @@ export function computeMetrics(data: MetricsData, f: MetricFilters, team: TeamMe
   ];
   if (hasPrev) evolution.push({ key: 'prev', label: 'Leads · periodo anterior', color: NEUTRAL, values: prevPer, kind: 'line' });
 
-  const byFormOverTime: Series[] = (['business_office', 'giza', 'quick'] as FormKind[])
+  const byFormOverTime: Series[] = ALL_FORMS
     .filter((form) => !f.form || f.form === form)
     .map((form) => {
       const values = zeros();
@@ -657,7 +660,7 @@ export function computeMetrics(data: MetricsData, f: MetricFilters, team: TeamMe
   }));
 
   /* 7. Where leads come from. */
-  const byForm: Slice[] = (['business_office', 'giza', 'quick'] as FormKind[]).map((form) => ({
+  const byForm: Slice[] = ALL_FORMS.map((form) => ({
     key: form,
     label: FORM_SHORT[form],
     value: cohort.filter((l) => l.form === form).length,

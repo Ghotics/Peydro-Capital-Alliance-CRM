@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { CAMPAIGN_TABS, FORM_HELP, FORM_SHORT, errorMessage, euros } from '../lib/labels';
 import { href } from '../lib/router';
-import type { Campaign, FormKind, Stage, TeamMember } from '../lib/types';
+import type { Campaign, CampaignForm, Stage, TeamMember } from '../lib/types';
 
 interface Props {
   me: TeamMember;
   /** The open tab, from the address. Left out = the first type that has active campaigns. */
-  form?: FormKind;
+  form?: CampaignForm;
 }
 
 export const CAMPAIGN_SELECT =
@@ -107,9 +107,9 @@ export default function Campaigns({ me, form }: Props) {
   if (error) return <p className="error">{error}</p>;
   if (!campaigns) return <p className="muted">Cargando campañas…</p>;
 
-  const activeOf = (f: FormKind) => campaigns.filter((c) => c.form === f && c.active).length;
+  const activeOf = (f: CampaignForm) => campaigns.filter((c) => c.form === f && c.active).length;
   /* No tab in the address (e.g. from the menu): open the first type that has active campaigns. */
-  const tab: FormKind = form ?? CAMPAIGN_TABS.find((f) => activeOf(f) > 0) ?? CAMPAIGN_TABS[0];
+  const tab: CampaignForm = form ?? CAMPAIGN_TABS.find((f) => activeOf(f) > 0) ?? CAMPAIGN_TABS[0];
   const inTab = campaigns.filter((c) => c.form === tab);
   const active = inTab.filter((c) => c.active);
   const inactive = inTab.filter((c) => !c.active);

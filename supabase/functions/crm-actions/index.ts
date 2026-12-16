@@ -16,7 +16,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const AREAS = ['giza', 'planificacion-financiera', 'tecnologia', 'telecomunicaciones', 'marketing', 'consulta', 'quick'];
+const AREAS = ['giza', 'planificacion-financiera', 'tecnologia', 'telecomunicaciones', 'marketing', 'consulta', 'quick', 'contact', 'meeting'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

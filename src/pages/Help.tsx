@@ -65,6 +65,11 @@ export default function Help({ me }: { me: TeamMember }) {
           <a href={href.campaignTab('quick')}>Formulario rápido</a>. Cada pestaña muestra solo sus campañas y sus
           números.
         </p>
+        <p>
+          Los formularios de <b>Contacto</b> y <b>Solicitar reunión</b> de la web no tienen campañas: sus leads llegan
+          directamente a <a href={href.leads}>Leads</a>, con la empresa y el motivo. Hasta que alguien tenga esos
+          departamentos en Equipo, entran «Sin asignar» y solo los ve Dirección. El teléfono es opcional en ellos.
+        </p>
       </div>
 
       <div className="card stack">

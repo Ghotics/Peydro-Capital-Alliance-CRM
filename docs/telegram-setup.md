@@ -48,7 +48,7 @@ Supabase → **Edge Functions → Secrets** (never paste the token anywhere else
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | the token from step 1 |
 | `TELEGRAM_CHAT_ID` | the group ID from step 3, e.g. `-1001234567890` |
-| `TELEGRAM_FORMS` | optional. Which forms post to the group, comma-separated. Default `business_office`. Every form: `business_office,giza,quick` |
+| `TELEGRAM_FORMS` | optional. Which forms post to the group: `all` (the default) or a comma-separated list, e.g. `business_office,giza` |
 
 ### 5. Website privacy page
 In the website repo, set `telegramAlerts = true` in `src/data/forms.ts`. Telegram is then listed on the privacy page

@@ -4,7 +4,7 @@
    Nothing here writes to the database. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { CAMPAIGN_TABS, FORM_SHORT, departmentLabel, errorMessage } from '../lib/labels';
+import { ALL_FORMS, FORM_SHORT, departmentLabel, errorMessage } from '../lib/labels';
 import type { FormKind, TeamMember } from '../lib/types';
 import {
   CROSS_ROWS,
@@ -259,7 +259,7 @@ export default function Metrics({ me, team }: Props) {
           </div>
           <select value={filters.form} onChange={(e) => set({ form: e.target.value as FormKind | '' })} aria-label="Formulario">
             <option value="">Todos los formularios</option>
-            {CAMPAIGN_TABS.map((f) => (
+            {ALL_FORMS.map((f) => (
               <option key={f} value={f}>
                 {FORM_SHORT[f]}
               </option>

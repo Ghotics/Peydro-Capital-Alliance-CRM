@@ -1,6 +1,6 @@
 /* Every Spanish text that depends on a value from the database.
    Change a name here and the whole CRM picks it up. */
-import type { FormKind, Stage, TeamMember } from './types';
+import type { CampaignForm, FormKind, Stage, TeamMember } from './types';
 
 export const STAGES: { value: Stage; label: string }[] = [
   { value: 'new', label: 'Nuevo' },
@@ -26,6 +26,8 @@ export const DEPARTMENTS: Record<string, string> = {
   marketing: 'Marketing y Captación Digital',
   consulta: 'Consulta general',
   quick: 'Formulario rápido',
+  contact: 'Contacto',
+  meeting: 'Solicitud de reunión',
 };
 
 export function departmentLabel(dep: string | null): string {
@@ -37,22 +39,43 @@ export const FORMS: Record<FormKind, string> = {
   giza: 'Giza (web)',
   business_office: 'Business Office (QR)',
   quick: 'Formulario rápido (enlace)',
+  contact: 'Contacto (web)',
+  meeting: 'Solicitar reunión (web)',
 };
 
-/** Short names for the campaign type picker and lists. */
+/** Short names for lists, filters and the campaign type picker. */
 export const FORM_SHORT: Record<FormKind, string> = {
   business_office: 'Business Office',
   giza: 'Giza',
   quick: 'Formulario rápido',
+  contact: 'Contacto',
+  meeting: 'Solicitud de reunión',
 };
 
 /** The tabs of the campaigns page, in this order. */
-export const CAMPAIGN_TABS: FormKind[] = ['business_office', 'giza', 'quick'];
+export const CAMPAIGN_TABS: CampaignForm[] = ['business_office', 'giza', 'quick'];
+
+/** Every form, in the order charts and filters show them. */
+export const ALL_FORMS: FormKind[] = [...CAMPAIGN_TABS, 'contact', 'meeting'];
+
+/** Reasons of the contact and meeting forms, as the website shows them. */
+export const TOPICS: Record<string, string> = {
+  business_office: 'Business Office',
+  home_office: 'Home Office',
+  giza: 'GIZA',
+  general: 'Consulta general',
+  other: 'Otra propuesta',
+};
+
+/** "Ana López", or just "Ana" when there is no surname. */
+export function fullName(l: { first_name: string; last_name: string | null }): string {
+  return [l.first_name, l.last_name].filter(Boolean).join(' ');
+}
 
 /** What each campaign type is for, shown when creating one and under each campaigns tab. */
-export const FORM_HELP: Record<FormKind, string> = {
+export const FORM_HELP: Record<CampaignForm, string> = {
   business_office: 'QR en edificios: abre la página de asesoramiento, donde eligen departamento.',
-  giza: 'Abre el formulario Giza de la web.',
+  giza: 'Abre el formulario de planificación financiera de Irene (Giza).',
   quick: 'Enlaces en anuncios o redes: abre el formulario corto.',
 };
 

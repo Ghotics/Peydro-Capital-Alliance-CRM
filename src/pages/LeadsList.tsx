@@ -2,7 +2,7 @@
    so the filters below only narrow that down further. */
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { STAGES, departmentLabel, errorMessage, formatDateTime, normalize, stageLabel } from '../lib/labels';
+import { STAGES, TOPICS, departmentLabel, errorMessage, formatDateTime, fullName, normalize, stageLabel } from '../lib/labels';
 import { href, leadHref } from '../lib/router';
 import type { LeadRow, Stage, TeamMember } from '../lib/types';
 
@@ -36,7 +36,7 @@ export default function LeadsList({ me, team, filters, setFilters }: Props) {
     supabase
       .from('leads')
       .select(
-        'id, created_at, stage, form, area, department, first_name, last_name, email, phone, owner_id, campaign:campaigns(code, name)',
+        'id, created_at, stage, form, area, department, first_name, last_name, email, phone, company, topic, owner_id, campaign:campaigns(code, name)',
       )
       .order('created_at', { ascending: false })
       .limit(LIMIT)
@@ -80,7 +80,7 @@ export default function LeadsList({ me, team, filters, setFilters }: Props) {
       if (filters.owner === 'none' && l.owner_id) return false;
       if (filters.owner && !['me', 'none'].includes(filters.owner) && l.owner_id !== filters.owner) return false;
       if (words.length) {
-        const haystack = normalize(`${l.first_name} ${l.last_name} ${l.email} ${l.phone}`);
+        const haystack = normalize([fullName(l), l.email, l.phone, l.company].filter(Boolean).join(' '));
         if (!words.every((w) => haystack.includes(w))) return false;
       }
       return true;
@@ -99,7 +99,7 @@ export default function LeadsList({ me, team, filters, setFilters }: Props) {
   /** The leads on screen (with the current filters) as a spreadsheet file. ";" and a BOM so Excel in Spanish opens it. */
   function exportCsv() {
     const cell = (v: string | null | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`;
-    const header = ['Recibido', 'Nombre', 'Apellidos', 'Email', 'Teléfono', 'Departamento', 'Campaña', 'Etapa', 'Responsable'];
+    const header = ['Recibido', 'Nombre', 'Apellidos', 'Email', 'Teléfono', 'Empresa', 'Departamento', 'Motivo', 'Campaña', 'Etapa', 'Responsable'];
     const rows = visible.map((l) =>
       [
         formatDateTime(l.created_at),
@@ -107,7 +107,9 @@ export default function LeadsList({ me, team, filters, setFilters }: Props) {
         l.last_name,
         l.email,
         l.phone,
+        l.company,
         departmentLabel(l.department),
+        l.topic ? TOPICS[l.topic] ?? l.topic : '',
         l.campaign?.name ?? '',
         stageLabel(l.stage),
         l.owner_id ? teamName.get(l.owner_id) ?? '' : 'Sin asignar',
@@ -228,12 +230,12 @@ export default function LeadsList({ me, team, filters, setFilters }: Props) {
                   <td className="nowrap muted">{formatDateTime(l.created_at)}</td>
                   <td>
                     <a href={leadHref(l.id)} className="lead-link">
-                      {l.first_name} {l.last_name}
+                      {fullName(l)}
                     </a>
                   </td>
                   <td className="small">
                     <div>{l.email}</div>
-                    <div className="muted">{l.phone}</div>
+                    <div className="muted">{l.phone ?? 'Sin teléfono'}</div>
                   </td>
                   <td>{departmentLabel(l.department)}</td>
                   <td>{l.campaign?.name ?? <span className="muted">—</span>}</td>

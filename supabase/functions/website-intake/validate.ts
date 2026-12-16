@@ -1,9 +1,14 @@
 /* Checks what the website forms send. Same rules as the database, so a bad lead is stopped here
    with a clear answer instead of a database error. No outside imports: easy to test on its own. */
 
-export type FormKind = 'giza' | 'business_office' | 'quick';
+export type FormKind = 'giza' | 'business_office' | 'quick' | 'contact' | 'meeting';
 
-export const FORMS: FormKind[] = ['giza', 'business_office', 'quick'];
+export const FORMS: FormKind[] = ['giza', 'business_office', 'quick', 'contact', 'meeting'];
+/** The reasons each institutional form offers (inquiryTopics in the website repo, src/data/forms.ts). */
+export const TOPICS: Partial<Record<FormKind, string[]>> = {
+  contact: ['business_office', 'home_office', 'giza', 'general'],
+  meeting: ['business_office', 'home_office', 'giza', 'other'],
+};
 export const AREAS = ['planificacion-financiera', 'tecnologia', 'telecomunicaciones', 'marketing', 'consulta'];
 export const INTERESTS = ['seguros', 'ahorro_inversion', 'hipotecas'];
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
@@ -18,9 +23,14 @@ export interface CleanLead {
   area: string | null;
   interests: string[];
   first_name: string;
-  last_name: string;
+  /** Null only in the contact and meeting forms (one box for the full name, and only one word typed). */
+  last_name: string | null;
   email: string;
-  phone: string;
+  /** Null only in the contact and meeting forms, where it is optional. */
+  phone: string | null;
+  /** Contact and meeting forms only. */
+  company: string | null;
+  topic: string | null;
   unit: string | null;
   message: string | null;
   utm: Record<string, string>;
@@ -56,18 +66,24 @@ export function checkLead(body: unknown): CheckResult {
 
   const first_name = text(b.first_name);
   if (first_name.length < 1 || first_name.length > 80) bad.push('first_name');
+  /* contact and meeting: surname and phone may be empty, and a reason is needed */
+  const topics = TOPICS[form];
   const last_name = text(b.last_name);
-  if (last_name.length < 1 || last_name.length > 120) bad.push('last_name');
+  if ((!last_name && !topics) || last_name.length > 120) bad.push('last_name');
 
   const email = text(b.email).toLowerCase();
   if (email.length > 160 || !EMAIL_PATTERN.test(email)) bad.push('email');
 
   const phone = text(b.phone).replace(/[\s().-]/g, '');
-  if (!PHONE_PATTERN.test(phone)) bad.push('phone');
+  if (!(phone === '' && topics) && !PHONE_PATTERN.test(phone)) bad.push('phone');
+
+  const company = topics ? optional(b.company, 160) : null;
+  const topic = topics ? text(b.topic) : null;
+  if (topics && !topics.includes(topic ?? '')) bad.push('topic');
 
   const unit = optional(b.unit, 20);
   const message = optional(b.message, 2000);
-  if (text(b.message).length > 2000) bad.push('message');
+  if (text(b.message).length > 2000 || (form === 'contact' && !message)) bad.push('message');
 
   if (b.privacy_accepted !== true) bad.push('privacy_accepted');
 
@@ -91,7 +107,10 @@ export function checkLead(body: unknown): CheckResult {
   if (bad.length) return { ok: false, fields: bad };
   return {
     ok: true,
-    lead: { form, area, interests, first_name, last_name, email, phone, unit, message, utm, page, campaign, building },
+    lead: {
+      form, area, interests, first_name, last_name: last_name || null, email, phone: phone || null, company, topic,
+      unit, message, utm, page, campaign, building,
+    },
   };
 }
 

@@ -3,10 +3,15 @@
 
 export interface LeadSummary {
   first_name: string;
-  last_name: string;
+  /** Empty when someone typed a single word in the contact or meeting form. */
+  last_name: string | null;
   email: string;
-  phone: string;
+  /** Optional in the contact and meeting forms. */
+  phone: string | null;
   message: string | null;
+  /** Contact and meeting forms only. */
+  company?: string | null;
+  topicLabel?: string | null;
   departmentLabel: string;
   campaignName: string | null;
 }
@@ -15,6 +20,10 @@ export interface Mail {
   subject: string;
   html: string;
   text: string;
+}
+
+export function fullName(lead: Pick<LeadSummary, 'first_name' | 'last_name'>): string {
+  return [lead.first_name, lead.last_name].filter(Boolean).join(' ');
 }
 
 export function escapeHtml(text: string): string {
@@ -28,7 +37,7 @@ export function escapeHtml(text: string): string {
 
 const wrap = (body: string) =>
   `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#221c12;max-width:560px">${body}` +
-  `<p style="color:#6a5e4b;font-size:12px;margin-top:28px">Peydro Capital Alliance</p></div>`;
+  `<p style="color:#6a5e4b;font-size:12px;margin-top:28px">Peydró Capital Alliance</p></div>`;
 
 const button = (href: string, label: string) =>
   `<p style="margin:22px 0"><a href="${escapeHtml(href)}" style="background:#9a7636;color:#fdfaf3;padding:10px 18px;` +
@@ -36,11 +45,13 @@ const button = (href: string, label: string) =>
 
 function leadLines(lead: LeadSummary): { html: string; text: string } {
   const rows: [string, string][] = [
-    ['Nombre', `${lead.first_name} ${lead.last_name}`],
+    ['Nombre', fullName(lead)],
     ['Departamento', lead.departmentLabel],
     ['Email', lead.email],
-    ['Teléfono', lead.phone],
+    ['Teléfono', lead.phone ?? 'No lo ha dejado'],
   ];
+  if (lead.company) rows.push(['Empresa', lead.company]);
+  if (lead.topicLabel) rows.push(['Motivo', lead.topicLabel]);
   if (lead.campaignName) rows.push(['Campaña', lead.campaignName]);
   const html =
     '<table style="border-collapse:collapse">' +
@@ -58,8 +69,8 @@ function leadLines(lead: LeadSummary): { html: string; text: string } {
 /** To the specialist a lead was assigned to (new from the website, or reassigned in the CRM). */
 export function assignedMail(lead: LeadSummary, link: string, isNew: boolean): Mail {
   const subject = isNew
-    ? `Nuevo lead: ${lead.first_name} ${lead.last_name} · ${lead.departmentLabel}`
-    : `Te han asignado un lead: ${lead.first_name} ${lead.last_name}`;
+    ? `Nuevo lead: ${fullName(lead)} · ${lead.departmentLabel}`
+    : `Te han asignado un lead: ${fullName(lead)}`;
   const intro = isNew ? 'Ha llegado un lead nuevo y está asignado a ti.' : 'Te han asignado este lead en el CRM.';
   const lines = leadLines(lead);
   return {
@@ -77,7 +88,7 @@ export function ownerMail(lead: LeadSummary, link: string, assigneeName: string 
     : 'Ha llegado un lead nuevo que no tiene responsable.';
   const tag = assigneeName ? `→ ${assigneeName}` : 'sin asignar';
   return {
-    subject: `Nuevo lead: ${lead.first_name} ${lead.last_name} · ${lead.departmentLabel} (${tag})`,
+    subject: `Nuevo lead: ${fullName(lead)} · ${lead.departmentLabel} (${tag})`,
     html: wrap(`<p>${escapeHtml(intro)}</p>${lines.html}${button(link, 'Abrir en el CRM')}`),
     text: `${intro}\n\n${lines.text}\n\nAbrir en el CRM: ${link}`,
   };
@@ -87,29 +98,65 @@ export function ownerMail(lead: LeadSummary, link: string, assigneeName: string 
 export function visitorMail(firstName: string, departmentLabel: string, lang: 'es' | 'en'): Mail {
   if (lang === 'en') {
     const body =
-      `Hello ${firstName},\n\nThank you for contacting Peydro Capital Alliance. We have received your request ` +
+      `Hello ${firstName},\n\nThank you for contacting Peydró Capital Alliance. We have received your request ` +
       `(${departmentLabel}) and a member of the team will get back to you shortly by phone or email.\n\n` +
       `If you need to add anything, simply reply to this email.`;
     return {
-      subject: 'We have received your request · Peydro Capital Alliance',
+      subject: 'We have received your request · Peydró Capital Alliance',
       html: wrap(body.split('\n\n').map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')),
       text: body,
     };
   }
   const body =
-    `Hola ${firstName}:\n\nGracias por contactar con Peydro Capital Alliance. Hemos recibido tu solicitud ` +
+    `Hola ${firstName}:\n\nGracias por contactar con Peydró Capital Alliance. Hemos recibido tu solicitud ` +
     `(${departmentLabel}) y una persona del equipo te contactará pronto por teléfono o por correo.\n\n` +
     `Si quieres añadir algo, responde a este correo.`;
   return {
-    subject: 'Hemos recibido tu solicitud · Peydro Capital Alliance',
+    subject: 'Hemos recibido tu solicitud · Peydró Capital Alliance',
     html: wrap(body.split('\n\n').map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('')),
     text: body,
   };
 }
 
+/** To the visitor, after the contact or meeting form (texts of PCA's specification, December 2026).
+    For a meeting it is the "acuse de recepción": it must not sound like a booked date. */
+export function inquiryMail(firstName: string, form: 'contact' | 'meeting', lang: 'es' | 'en'): Mail {
+  const meeting = form === 'meeting';
+  const [subject, hello, received, next, reply] =
+    lang === 'en'
+      ? [
+          meeting ? 'We have received your meeting request' : 'We have received your enquiry',
+          `Hello ${firstName},`,
+          meeting
+            ? 'We have received your request for an institutional meeting with Peydró Capital Alliance.'
+            : 'We have received your enquiry.',
+          meeting
+            ? 'PCA will contact you to arrange the meeting. This message does not confirm a date.'
+            : 'We will contact you using the details you provided.',
+          'If you need to add anything, simply reply to this email.',
+        ]
+      : [
+          meeting ? 'Hemos recibido tu solicitud de reunión' : 'Hemos recibido tu consulta',
+          `Hola ${firstName}:`,
+          meeting
+            ? 'Hemos recibido tu solicitud de reunión institucional con Peydró Capital Alliance.'
+            : 'Hemos recibido tu consulta.',
+          meeting
+            ? 'PCA se pondrá en contacto contigo para coordinar la reunión. Este mensaje no confirma una fecha.'
+            : 'Nos pondremos en contacto contigo a través de los datos facilitados.',
+          'Si quieres añadir algo, responde a este correo.',
+        ];
+  const paragraphs = [hello, received, next, reply];
+  return {
+    subject: `${subject} · Peydró Capital Alliance`,
+    html: wrap(paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')),
+    text: paragraphs.join('\n\n'),
+  };
+}
+
 /** WhatsApp template values, in order: {{1}} department, {{2}} name, {{3}} phone, {{4}} CRM link. */
 export function whatsappValues(lead: LeadSummary, link: string): string[] {
-  return [lead.departmentLabel, `${lead.first_name} ${lead.last_name}`, lead.phone, link];
+  return [lead.departmentLabel, fullName(lead), lead.phone ?? 'sin teléfono', link];
 }
 
 export interface TelegramMessage {
@@ -131,9 +178,11 @@ export function telegramMessage(
     `🆕 <b>Nuevo lead · ${escapeHtml(formLabel)}</b>`,
     escapeHtml(lead.departmentLabel),
     '',
-    `👤 <b>${escapeHtml(`${lead.first_name} ${lead.last_name}`)}</b>`,
-    `📞 ${escapeHtml(lead.phone)}`,
+    `👤 <b>${escapeHtml(fullName(lead))}</b>`,
+    lead.phone ? `📞 ${escapeHtml(lead.phone)}` : '📞 No ha dejado teléfono: responder por correo',
   ];
+  if (lead.company) lines.push(`🏢 ${escapeHtml(lead.company)}`);
+  if (lead.topicLabel) lines.push(`💬 ${escapeHtml(lead.topicLabel)}`);
   if (lead.campaignName) lines.push(`📍 ${escapeHtml(lead.campaignName)}`);
   lines.push(assigneeName ? `➡️ Responsable: ${escapeHtml(assigneeName)}` : '⚠️ Sin responsable');
   return { html: lines.join('\n'), link };

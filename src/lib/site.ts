@@ -1,14 +1,15 @@
 /* Where the public website lives, and the address each campaign's QR code / link opens.
-   Set VITE_WEBSITE_URL (in .env and in the deploy workflow) when the website moves to its own domain.
-   Printed QR codes keep the address they were made with, so print them only once the final domain is set. */
-import type { Campaign, FormKind } from './types';
+   The website's address is VITE_WEBSITE_URL in .env.production (the only place to change it here).
+   Printed QR codes keep the address they were made with: after a change of domain, the old one must forward to
+   the new one (see docs/migration.md in the website repo). */
+import type { Campaign, CampaignForm } from './types';
 
-export const WEBSITE_URL = (
-  (import.meta.env.VITE_WEBSITE_URL as string | undefined) || 'https://www.peydrocapitalalliance.com'
-).replace(/\/+$/, '');
+export const WEBSITE_URL = ((import.meta.env.VITE_WEBSITE_URL as string | undefined) ?? '').replace(/\/+$/, '');
 
-/** The page of the website each form lives on. */
-const FORM_PATH: Record<FormKind, string> = {
+/** The page each campaign opens. These addresses are on printed QR codes, so the website keeps them working for good
+    (its build fails if one is missing: campaignEntry in src/i18n/routes.ts there). Don't change them;
+    the website can send them on to wherever the form lives now, as it does with /giza/. */
+const FORM_PATH: Record<CampaignForm, string> = {
   giza: '/giza/',
   business_office: '/asesoramiento/',
   quick: '/contacto-rapido/',

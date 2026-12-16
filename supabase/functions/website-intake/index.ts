@@ -2,7 +2,7 @@
      POST …/functions/v1/website-intake/lead   a form was sent      -> { leadId }
      POST …/functions/v1/website-intake/scan   someone arrived with ?c=<code> (QR / link) -> 204
    It runs with the server key, so it can write even though the tables are closed to the public.
-   It only answers the website's own address (ALLOWED_ORIGINS), and, once TURNSTILE_SECRET_KEY is set,
+   It only answers the website's own address (WEBSITE_URL, plus ALLOWED_ORIGINS), and, once TURNSTILE_SECRET_KEY is set,
    only forms that passed Cloudflare's "are you human?" check (../_shared/turnstile.ts).
    After saving a lead it sends the notifications (../_shared/notify.ts) in the background. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -31,7 +31,7 @@ async function saveLead(body: unknown, ip: string, headers: Headers): Promise<Re
   const token = (body as { turnstile_token?: unknown }).turnstile_token;
   if ((await checkHuman(token, ip)) === 'failed') return reply(403, { error: 'human_check' }, headers);
 
-  /* Same person + same form (+ department) a moment ago: hand back that lead instead of a copy. */
+  /* Same person + same form (+ department, or + reason) a moment ago: hand back that lead instead of a copy. */
   let dupQuery = db
     .from('leads')
     .select('id')
@@ -39,6 +39,7 @@ async function saveLead(body: unknown, ip: string, headers: Headers): Promise<Re
     .eq('form', lead.form)
     .gte('created_at', new Date(Date.now() - DUPLICATE_MINUTES * 60_000).toISOString());
   dupQuery = lead.area ? dupQuery.eq('area', lead.area) : dupQuery.is('area', null);
+  if (lead.topic) dupQuery = dupQuery.eq('topic', lead.topic);
   const { data: dup, error: dupError } = await dupQuery.order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (dupError) throw dupError;
   if (dup) return reply(200, { leadId: dup.id }, headers);
@@ -86,6 +87,8 @@ async function saveLead(body: unknown, ip: string, headers: Headers): Promise<Re
       last_name: lead.last_name,
       email: lead.email,
       phone: lead.phone,
+      /* only sent when there is something, so this also works before the database change of December 2026 */
+      ...(lead.topic ? { company: lead.company, topic: lead.topic } : {}),
       unit: lead.unit,
       message: lead.message,
       utm,
