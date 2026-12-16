@@ -14,11 +14,11 @@
      #/help                   -> how to use the CRM
    Using "#" means the hosting needs no special setup: every address loads index.html. */
 import { useEffect, useState } from 'react';
-import type { FormKind } from './types';
+import type { CampaignForm } from './types';
 
 export type Route =
-  | { name: 'campaigns'; form?: FormKind }
-  | { name: 'campaign-new'; form?: FormKind }
+  | { name: 'campaigns'; form?: CampaignForm }
+  | { name: 'campaign-new'; form?: CampaignForm }
   | { name: 'campaign'; id: string }
   | { name: 'pipeline' }
   | { name: 'leads' }
@@ -40,9 +40,9 @@ function parse(hash: string): Route {
   if (/^#\/leads\/?$/.test(hash)) return { name: 'leads' };
   if (/^#\/leads\/new\/?$/.test(hash)) return { name: 'lead-new' };
   m = hash.match(new RegExp(`^#/campaigns/new(?:/${FORM})?/?$`));
-  if (m) return { name: 'campaign-new', form: m[1] as FormKind | undefined };
+  if (m) return { name: 'campaign-new', form: m[1] as CampaignForm | undefined };
   m = hash.match(new RegExp(`^#/campaigns/${FORM}/?$`));
-  if (m) return { name: 'campaigns', form: m[1] as FormKind };
+  if (m) return { name: 'campaigns', form: m[1] as CampaignForm };
   if (/^#\/pipeline\/?$/.test(hash)) return { name: 'pipeline' };
   if (/^#\/analytics\/?$/.test(hash)) return { name: 'analytics' };
   if (/^#\/metrics\/?$/.test(hash)) return { name: 'metrics' };
@@ -67,10 +67,10 @@ export function useRoute(): Route {
 export const href = {
   campaigns: '#/',
   /** One tab of the campaigns page: only the campaigns of that type. */
-  campaignTab: (form: FormKind) => `#/campaigns/${form}`,
+  campaignTab: (form: CampaignForm) => `#/campaigns/${form}`,
   campaignNew: '#/campaigns/new',
   /** New campaign with the type already picked (from a campaigns tab). */
-  campaignNewOf: (form: FormKind) => `#/campaigns/new/${form}`,
+  campaignNewOf: (form: CampaignForm) => `#/campaigns/new/${form}`,
   campaign: (id: string) => `#/campaign/${id}`,
   pipeline: '#/pipeline',
   leads: '#/leads',

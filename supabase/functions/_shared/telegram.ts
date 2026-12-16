@@ -1,7 +1,7 @@
-/* Telegram message to the team's group for every new lead from the website (Business Office by default).
+/* Telegram message to the team's group for every new lead from the website.
    Needs: TELEGRAM_BOT_TOKEN (from @BotFather) and TELEGRAM_CHAT_ID (the group's id, a negative number such as
-   -1001234567890). Optional: TELEGRAM_FORMS, which forms send an alert (default "business_office";
-   "business_office,giza,quick" = every form). Without the two keys nothing is sent.
+   -1001234567890). Optional: TELEGRAM_FORMS, which forms send an alert: "all" (the default) or a list such as
+   "business_office,giza". Without the two keys nothing is sent.
    Step-by-step setup: docs/telegram-setup.md in the CRM repo. */
 import { env, envList } from './env.ts';
 import type { SendResult } from './email.ts';
@@ -18,9 +18,10 @@ function settings(): TelegramSettings {
   return { token: env('TELEGRAM_BOT_TOKEN'), chatId: env('TELEGRAM_CHAT_ID') };
 }
 
-/** Forms whose new leads go to the group. */
-export function telegramForms(raw = envList('TELEGRAM_FORMS', 'business_office')): string[] {
-  return raw.map((f) => f.toLowerCase());
+/** True when new leads from this form go to the group. */
+export function telegramWants(form: string, raw = envList('TELEGRAM_FORMS', 'all')): boolean {
+  const forms = raw.map((f) => f.toLowerCase());
+  return forms.includes('all') || forms.includes(form);
 }
 
 export async function sendTelegram(

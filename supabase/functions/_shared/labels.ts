@@ -8,7 +8,22 @@ export const DEPARTMENTS: Record<string, { es: string; en: string }> = {
   marketing: { es: 'Marketing y Captación Digital', en: 'Marketing and Digital Acquisition' },
   consulta: { es: 'Consulta general', en: 'General enquiry' },
   quick: { es: 'Formulario rápido', en: 'Quick contact form' },
+  contact: { es: 'Contacto', en: 'Contact' },
+  meeting: { es: 'Solicitud de reunión', en: 'Meeting request' },
 };
+
+/** Reasons of the contact and meeting forms, as the website shows them. */
+export const TOPICS: Record<string, string> = {
+  business_office: 'Business Office',
+  home_office: 'Home Office',
+  giza: 'GIZA',
+  general: 'Consulta general',
+  other: 'Otra propuesta',
+};
+
+export function topicName(topic: string | null): string | null {
+  return topic ? TOPICS[topic] ?? topic : null;
+}
 
 export function departmentName(dep: string | null, lang: 'es' | 'en' = 'es'): string {
   if (!dep) return lang === 'es' ? 'Sin departamento' : 'PCA';
@@ -20,6 +35,8 @@ export const FORM_NAMES: Record<string, string> = {
   business_office: 'Business Office',
   giza: 'Giza',
   quick: 'Formulario rápido',
+  contact: 'Contacto',
+  meeting: 'Solicitud de reunión',
 };
 
 export function formName(form: string | null): string {

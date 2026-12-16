@@ -4,20 +4,20 @@ import { supabase } from '../lib/supabase';
 import { FORM_HELP, FORM_SHORT, errorMessage } from '../lib/labels';
 import { go, href } from '../lib/router';
 import { CODE_PATTERN, campaignUrl, slugify } from '../lib/site';
-import type { Building, FormKind, TeamMember } from '../lib/types';
+import type { Building, CampaignForm, TeamMember } from '../lib/types';
 import { buildingLabel } from './Campaigns';
 
 interface Props {
   me: TeamMember;
   /** Type already picked when coming from a campaigns tab. */
-  initialForm?: FormKind;
+  initialForm?: CampaignForm;
 }
 
-const TYPES: FormKind[] = ['business_office', 'quick', 'giza'];
+const TYPES: CampaignForm[] = ['business_office', 'quick', 'giza'];
 
 export default function CampaignNew({ me, initialForm }: Props) {
   const [name, setName] = useState('');
-  const [form, setForm] = useState<FormKind>(initialForm ?? 'business_office');
+  const [form, setForm] = useState<CampaignForm>(initialForm ?? 'business_office');
   /** Back / cancel return to the tab you came from. */
   const back = initialForm ? href.campaignTab(initialForm) : href.campaigns;
   const [buildingId, setBuildingId] = useState('');

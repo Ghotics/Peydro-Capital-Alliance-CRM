@@ -6,10 +6,11 @@ import { createHmac } from 'node:crypto';
 import { checkLead, checkScan, tooMany } from '../website-intake/validate.ts';
 import { readBooking, verifyCalSignature } from '../_shared/cal.ts';
 import {
-  assignedMail, escapeHtml, ownerMail, telegramMessage, visitorMail, whatsappValues, type LeadSummary,
+  assignedMail, escapeHtml, fullName, inquiryMail, ownerMail, telegramMessage, visitorMail, whatsappValues, type LeadSummary,
 } from '../_shared/templates.ts';
 import { departmentName, formName, languageOfPage } from '../_shared/labels.ts';
-import { sendTelegram, telegramForms } from '../_shared/telegram.ts';
+import { allowedOrigins, crmUrl, originsOf } from '../_shared/env.ts';
+import { sendTelegram, telegramWants } from '../_shared/telegram.ts';
 import { checkHuman } from '../_shared/turnstile.ts';
 import { whatsappRecipients } from '../_shared/whatsapp.ts';
 
@@ -171,9 +172,11 @@ test('Telegram alert: short, escaped, says who has the lead', () => {
   assert.equal(formName('nuevo'), 'nuevo');
 });
 
-test('Telegram: Business Office only by default, more forms when listed', () => {
-  assert.deepEqual(telegramForms(), ['business_office']);
-  assert.deepEqual(telegramForms(['business_office', 'Giza', 'quick']), ['business_office', 'giza', 'quick']);
+test('Telegram: every form by default, only some when listed', () => {
+  assert.equal(telegramWants('contact'), true);
+  assert.equal(telegramWants('meeting', ['all']), true);
+  assert.equal(telegramWants('giza', ['business_office', 'Giza']), true);
+  assert.equal(telegramWants('contact', ['business_office', 'giza', 'quick']), false);
 });
 
 test('Telegram: off without keys, sends to the group with a CRM button, never fails loudly', async () => {
@@ -208,4 +211,109 @@ test('Telegram: off without keys, sends to the group with a CRM button, never fa
     console.error = original;
   }
   assert.ok(!logged.join(' ').includes('123:abc'), 'the token never reaches the logs');
+});
+
+/* ---------- contact and meeting forms ---------- */
+const inquiry = {
+  form: 'contact', area: null, interests: [], first_name: 'Marta', last_name: null, email: 'marta@ejemplo.com',
+  phone: null, company: ' Estudio López ', topic: 'giza', message: 'Hola', privacy_accepted: true, campaign: null,
+  utm: {}, page: '/contacto/',
+};
+
+test('contact and meeting forms: phone, surname and company are optional, the reason is not', () => {
+  const r = checkLead(inquiry);
+  assert.ok(r.ok);
+  if (r.ok) {
+    assert.deepEqual(
+      [r.lead.last_name, r.lead.phone, r.lead.company, r.lead.topic, r.lead.area],
+      [null, null, 'Estudio López', 'giza', null],
+    );
+  }
+  assert.ok(checkLead({ ...inquiry, form: 'meeting', topic: 'other', message: null }).ok);
+  const cases: [Record<string, unknown>, string][] = [
+    [{ ...inquiry, topic: null }, 'topic'],
+    [{ ...inquiry, topic: 'other' }, 'topic'], // only in the meeting form
+    [{ ...inquiry, form: 'meeting', topic: 'general' }, 'topic'], // only in the contact form
+    [{ ...inquiry, message: ' ' }, 'message'],
+    [{ ...inquiry, phone: '12' }, 'phone'],
+    [{ ...inquiry, privacy_accepted: false }, 'privacy_accepted'],
+  ];
+  for (const [body, field] of cases) {
+    const bad = checkLead(body);
+    assert.ok(!bad.ok && bad.fields.includes(field), field);
+  }
+});
+
+test('the other forms still need phone and surname, and never save a company or reason', () => {
+  const r = checkLead({ ...form, company: 'X', topic: 'giza' });
+  assert.ok(r.ok && r.lead.company === null && r.lead.topic === null);
+  const bad = checkLead({ ...form, phone: '', last_name: '' });
+  assert.ok(!bad.ok && bad.fields.includes('phone') && bad.fields.includes('last_name'));
+});
+
+test('emails and alerts of a lead without phone or surname', () => {
+  const short: LeadSummary = {
+    ...lead, last_name: null, phone: null, company: 'Estudio <López>', topicLabel: 'Home Office', campaignName: null,
+  };
+  assert.equal(fullName(short), 'Ana');
+  const mail = ownerMail(short, 'https://crm/#/lead/1', null);
+  assert.ok(!/null|undefined/.test(mail.subject + mail.html + mail.text));
+  assert.ok(mail.html.includes('Estudio &lt;López&gt;') && mail.text.includes('Motivo: Home Office'));
+  const alert = telegramMessage(short, 'Contacto', null, 'https://crm/#/lead/1').html;
+  assert.ok(!/null|undefined/.test(alert) && alert.includes('No ha dejado teléfono'));
+  assert.ok(whatsappValues(short, 'L').every((v) => typeof v === 'string' && v.length > 0));
+});
+
+test('the visitor gets the confirmation of the form they used, and a meeting request never sounds booked', () => {
+  assert.ok(inquiryMail('Ana', 'contact', 'es').text.includes('a través de los datos facilitados'));
+  assert.ok(inquiryMail('Ana', 'meeting', 'es').text.includes('no confirma una fecha'));
+  assert.ok(inquiryMail('Ana', 'meeting', 'en').text.includes('does not confirm a date'));
+});
+
+/* ---------- addresses: change WEBSITE_URL / CRM_URL and everything follows ---------- */
+function withSecrets<T>(secrets: Record<string, string>, run: () => T): T {
+  const g = globalThis as { Deno?: unknown };
+  g.Deno = { env: { get: (k: string) => secrets[k] } };
+  try {
+    return run();
+  } finally {
+    delete g.Deno;
+  }
+}
+
+test('an address is accepted with and without www, whatever was typed after it', () => {
+  assert.deepEqual(originsOf('https://www.pca.com/algo/'), ['https://www.pca.com', 'https://pca.com']);
+  assert.deepEqual(originsOf('https://pca.com'), ['https://www.pca.com', 'https://pca.com']);
+  assert.deepEqual(originsOf('https://www.pca.com.es'), ['https://www.pca.com.es', 'https://pca.com.es']);
+  assert.deepEqual(originsOf('https://crm.pca.com/'), ['https://crm.pca.com']);
+  assert.deepEqual(originsOf('https://pca.github.io/web/'), ['https://pca.github.io']);
+});
+
+test('without secrets: today\'s addresses', () => {
+  assert.deepEqual(withSecrets({}, allowedOrigins), [
+    'https://www.peydrocapitalalliance.com', 'https://peydrocapitalalliance.com', 'https://crm.peydrocapitalalliance.com',
+  ]);
+});
+
+test('moving: the new addresses work everywhere, and the old one only while it is listed', () => {
+  const secrets = { WEBSITE_URL: 'https://www.pca-nueva.com', CRM_URL: 'https://crm.pca-nueva.com' };
+  withSecrets(secrets, () => {
+    assert.deepEqual(allowedOrigins(), ['https://www.pca-nueva.com', 'https://pca-nueva.com', 'https://crm.pca-nueva.com']);
+    assert.equal(crmUrl(), 'https://crm.pca-nueva.com/');
+  });
+  withSecrets({ ...secrets, ALLOWED_ORIGINS: 'https://www.peydrocapitalalliance.com/' }, () => {
+    assert.ok(allowedOrigins().includes('https://www.peydrocapitalalliance.com'));
+    assert.ok(allowedOrigins().includes('https://www.pca-nueva.com'));
+  });
+});
+
+test('a mistyped address is ignored, it does not stop the forms', () => {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    const origins = withSecrets({ ALLOWED_ORIGINS: 'pca nueva' }, allowedOrigins);
+    assert.ok(origins.includes('https://www.peydrocapitalalliance.com'));
+  } finally {
+    console.error = error;
+  }
 });

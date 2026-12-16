@@ -159,4 +159,36 @@ do $$ declare failed boolean := false; p uuid; begin
   assert failed, 'no duplicate building names per partner';
 end $$;
 
+\echo 'contact and meeting forms'
+do $$ declare failed boolean; begin
+  perform pg_temp.server();
+  -- no phone, no surname; nobody has these departments yet, so nobody is in charge
+  insert into public.leads (id, form, first_name, email, topic, company)
+  values ('10000000-0000-0000-0000-000000000021', 'contact', 'Marta', 'm@b.co', 'giza', 'Estudio'),
+         ('10000000-0000-0000-0000-000000000022', 'meeting', 'Luis', 'l@b.co', 'other', null);
+  assert (select department from public.leads where id = '10000000-0000-0000-0000-000000000021') = 'contact', 'department';
+  assert (select owner_id from public.leads where id = '10000000-0000-0000-0000-000000000022') is null, 'nobody in charge';
+  assert (select count(*) from public.lead_events where lead_id = '10000000-0000-0000-0000-000000000021') = 1, 'history starts';
+
+  failed := false;
+  begin insert into public.leads (form, first_name, email) values ('contact', 'x', 'x@b.co');
+  exception when check_violation then failed := true; end;
+  assert failed, 'a contact lead needs a reason';
+  failed := false;
+  begin insert into public.leads (form, first_name, last_name, email) values ('giza', 'x', 'x', 'x@b.co');
+  exception when check_violation then failed := true; end;
+  assert failed, 'the other forms still need a phone';
+
+  -- specialists don''t see them until an owner gives them the department; then new ones are assigned by themselves
+  perform pg_temp.login('00000000-0000-0000-0000-00000000000b');
+  assert (select count(*) from public.leads where form in ('contact', 'meeting')) = 0, 'hidden from specialists';
+  perform pg_temp.login('00000000-0000-0000-0000-00000000000a');
+  assert (select count(*) from public.leads where form in ('contact', 'meeting')) = 2, 'owners see them';
+  update public.team_members set areas = areas || '{contact}' where id = '00000000-0000-0000-0000-00000000000b';
+  perform pg_temp.server();
+  insert into public.leads (id, form, first_name, email, topic) values ('10000000-0000-0000-0000-000000000023', 'contact', 'Eva', 'e@b.co', 'general');
+  assert (select owner_id from public.leads where id = '10000000-0000-0000-0000-000000000023') = '00000000-0000-0000-0000-00000000000b',
+         'assigned to the person with that department';
+end $$;
+
 \echo 'ALL CHECKS PASSED'

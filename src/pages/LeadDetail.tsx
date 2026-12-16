@@ -3,6 +3,8 @@ import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   FORMS,
+  TOPICS,
+  fullName,
   INTERESTS,
   STAGES,
   departmentLabel,
@@ -230,7 +232,7 @@ export default function LeadDetail({ id, me, team }: Props) {
 
   async function onDeleteLead() {
     if (!lead) return;
-    if (!window.confirm(`¿Eliminar el lead de ${lead.first_name} ${lead.last_name}? No se puede deshacer.`)) return;
+    if (!window.confirm(`¿Eliminar el lead de ${fullName(lead)}? No se puede deshacer.`)) return;
     const { error: err } = await supabase.from('leads').delete().eq('id', lead.id);
     if (err) setError(errorMessage(err));
     else go(href.leads);
@@ -247,7 +249,7 @@ export default function LeadDetail({ id, me, team }: Props) {
       <div className="page-head">
         <div>
           <h1>
-            {lead.first_name} {lead.last_name}
+            {fullName(lead)}
           </h1>
           <span className="muted">
             {departmentLabel(lead.department)} · recibido {formatDateTime(lead.created_at)}
@@ -257,12 +259,16 @@ export default function LeadDetail({ id, me, team }: Props) {
           <a className="btn small" href={`mailto:${lead.email}`}>
             Email
           </a>
-          <a className="btn small" href={`tel:${lead.phone}`}>
-            Llamar
-          </a>
-          <a className="btn small" href={whatsappHref(lead.phone)} target="_blank" rel="noreferrer">
-            WhatsApp
-          </a>
+          {lead.phone && (
+            <>
+              <a className="btn small" href={`tel:${lead.phone}`}>
+                Llamar
+              </a>
+              <a className="btn small" href={whatsappHref(lead.phone)} target="_blank" rel="noreferrer">
+                WhatsApp
+              </a>
+            </>
+          )}
         </div>
       </div>
 
@@ -399,9 +405,13 @@ export default function LeadDetail({ id, me, team }: Props) {
                 <a href={`mailto:${lead.email}`}>{lead.email}</a>
               </dd>
               <dt>Teléfono</dt>
-              <dd>
-                <a href={`tel:${lead.phone}`}>{lead.phone}</a>
-              </dd>
+              <dd>{lead.phone ? <a href={`tel:${lead.phone}`}>{lead.phone}</a> : 'No lo ha dejado'}</dd>
+              {lead.company && (
+                <>
+                  <dt>Empresa</dt>
+                  <dd>{lead.company}</dd>
+                </>
+              )}
               {lead.unit && (
                 <>
                   <dt>Oficina / unidad</dt>
@@ -422,6 +432,12 @@ export default function LeadDetail({ id, me, team }: Props) {
             <dl className="facts">
               <dt>Formulario</dt>
               <dd>{FORMS[lead.form] ?? lead.form}</dd>
+              {lead.topic && (
+                <>
+                  <dt>Motivo</dt>
+                  <dd>{TOPICS[lead.topic] ?? lead.topic}</dd>
+                </>
+              )}
               <dt>Departamento</dt>
               <dd>{departmentLabel(lead.department)}</dd>
               <dt>Campaña</dt>
